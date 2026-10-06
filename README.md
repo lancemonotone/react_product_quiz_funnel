@@ -1,6 +1,6 @@
 # Product quiz to funnel customers into appropriate product bundles
 
-The quiz is designed to lead a user through a series of questions designed to narrow down their needs and ultimately present them with a link to one of four product pages which will serve them well.
+The quiz is designed to lead a user through a series of questions designed to narrow down their needs and ultimately present them with a link to one of four product pages.
 
 For each answer, there is a specific message on the next page, then another series of questions.
 
@@ -17,7 +17,7 @@ Currently, two official plugins are available:
 
 ### Expanding the ESLint configuration
 
-If you are developing a production application, we recommend updating the configuration to enable type aware lint rules:
+If you are developing a production application, it's recommended to update the configuration to enable type aware lint rules:
 
 - Configure the top-level `parserOptions` property like this:
 
