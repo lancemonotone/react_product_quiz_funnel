@@ -1,148 +1,47 @@
-import React, {useContext, useEffect, useState} from 'react';
-import {pages} from '../data/pages';
-import Pagination from "./Pagination.tsx";
-import {SelectedChoicesContext} from "../contexts/SelectedChoicesContext.tsx";
-import {PagesProps, QuestionProps} from "../types.ts";
-import Question from "./Question.tsx";
-import Results from "./Results.tsx";
+import { useEffect, useRef } from 'react';
+import { pages } from '../data/pages';
+import useQuiz from '../contexts/useQuiz';
+import Pagination from './Pagination';
 import styles from '../assets/scss/Page.module.scss';
-import {questions} from "../data/questions.tsx";
 
-const Page: React.FC = () => {
-  const context = useContext(SelectedChoicesContext);
-
-  if (!context) {
-    throw new Error('SelectedChoicesContext is not provided');
-  }
-
-  const {selectedChoices, setSelectedChoices} = context;
-  const [id_page_current, setCurrentPageId] = useState(pages[0].id_page);
-  const [navigationHistory, setNavigationHistory] = useState<number[]>([]);
-  const [slideDirection, setSlideDirection] = useState('');
+export default function Page() {
+  const { pageId, direction, canAdvance, canGoBack, goNext, goBack, restart } = useQuiz();
+  const content = useRef<HTMLDivElement>(null);
+  const page = pages.find(item => item.id_page === pageId);
+  const isResults = page === pages[pages.length - 1];
+  const animation = direction === 'right' ? styles.fadeSlideInRight
+    : direction === 'left' ? styles.fadeSlideInLeft : '';
 
   useEffect(() => {
-    if (slideDirection !== '') {
-      // Reset the animation state after it completes
-      setTimeout(() => setSlideDirection(''), 500);
-    }
-  }, [slideDirection]);
+    if (direction) content.current?.querySelector<HTMLElement>('[data-quiz-focus]')?.focus();
+  }, [pageId, direction]);
 
-  const currentPageIndex = pages.findIndex(page => page.id_page === id_page_current);
-  const previousPageId = currentPageIndex > 0 ? pages[currentPageIndex - 1].id_page : null;
-  const nextPageId = currentPageIndex < pages.length - 1 ? pages[currentPageIndex + 1].id_page : null;
-
-  const pageObj = pages.find(page => page.id_page === id_page_current);
-  const {
-    html1,
-    component,
-    html2
-  } = pageObj ? pageObj : {} as PagesProps;
-
-  const handleNext = (event: React.MouseEvent<HTMLButtonElement>) => {
-    const selectedChoicesForCurrentPage = Array.from(selectedChoices).filter(choice => choice.id_page === id_page_current);
-    const questionObj: QuestionProps | undefined = questions.find(question => question.id_page === id_page_current);
-    let nextPageId: number | undefined | null = null;
-
-    const selectedChoiceWithNextPage = selectedChoicesForCurrentPage.find(choice => choice.next_page !== undefined);
-
-    if (selectedChoiceWithNextPage) {
-      nextPageId = selectedChoiceWithNextPage.next_page;
-    } else if (questionObj && questionObj.default_next_page) {
-      nextPageId = questionObj.default_next_page;
-    } else {
-      nextPageId = Number(event.currentTarget.getAttribute('data-next-page'));
-    }
-
-    if (nextPageId) {
-      setSlideDirection('right');
-      setNavigationHistory(prev => [...prev, id_page_current]);
-      setCurrentPageId(nextPageId);
-    }
-  };
-
-  const handlePrevious = () => {
-    if (navigationHistory.length > 0) {
-      setSlideDirection('left');
-      const previousPageId = navigationHistory[navigationHistory.length - 1];
-      setNavigationHistory(prev => prev.slice(0, -1));
-      setCurrentPageId(previousPageId);
-
-      // Get the choice from the previous page that has a next_page property
-      const choiceWithNextPage = Array.from(selectedChoices).find(choice => choice.id_page === previousPageId && choice.next_page !== undefined);
-
-      if (choiceWithNextPage) {
-        // Get all choices from the next_page only
-        const choicesToRemove = Array.from(selectedChoices).filter(choice => choice.id_page === choiceWithNextPage.next_page);
-
-        // Remove these choices from selectedChoices
-        setSelectedChoices(prev => {
-          const newSet = new Set(prev);
-          choicesToRemove.forEach(choice => newSet.delete(choice));
-          return newSet;
-        });
-      }
-    }
-  };
-
-  const gotoStart = () => {
-    setSlideDirection('left');
-    setSelectedChoices(new Set());
-    setCurrentPageId(pages[0].id_page);
-  };
-
-
-  // Determine if a choice has been made on the current page
-  const isChoiceMade = Array.from(selectedChoices).some(choice => choice.id_page === id_page_current);
-
-  // Determine if the current component is a Question
-  const componentElement = component?.(id_page_current);
-  const isQuestion = React.isValidElement(componentElement) && componentElement.type === Question;
-
-  // Determine if the current component is Results
-  const isResults = React.isValidElement(componentElement) && componentElement.type === Results;
+  if (!page) return null;
 
   return (
     <>
-      <Pagination id_page_current={id_page_current}/>
-
-      <div className={`${styles.content} ${slideDirection === 'right' ? styles.fadeSlideInRight : slideDirection === 'left' ? styles.fadeSlideInLeft : ''}`}>
-
-        {html1 && <p dangerouslySetInnerHTML={{__html: html1}}/>}
-
-        {component && component(id_page_current)}
-
-        {html2 && <p dangerouslySetInnerHTML={{__html: html2}}/>}
-
+      <Pagination id_page_current={pageId}/>
+      <div key={pageId} ref={content} className={styles.content + ' ' + animation}>
+        {page.html1 && <p>{page.html1}</p>}
+        {page.component(pageId)}
+        {page.html2 && <p>{page.html2}</p>}
       </div>
-
-      <nav className={styles.navButtons}>
-        {!isResults && <>
-            <button
-                onClick={handlePrevious}
-                className={id_page_current === pages[0].id_page ? styles.hidden : ''}
-                disabled={id_page_current === pages[0].id_page}
-                data-previous-page={previousPageId}
-            >
+      <nav className={styles.navButtons} aria-label="Quiz navigation">
+        {isResults ? (
+          <button type="button" onClick={restart}>Go to start</button>
+        ) : (
+          <>
+            <button type="button" onClick={goBack} disabled={!canGoBack}
+              className={!canGoBack ? styles.hidden : ''}>
               {'<'} Previous
             </button>
-            <button
-                onClick={handleNext}
-                className={isResults || (isQuestion && !isChoiceMade) ? styles.hidden : ''}
-                disabled={isResults || (isQuestion && !isChoiceMade)}
-                data-next-page={nextPageId}
-            >
-                Next {'>'}
+            <button type="button" onClick={goNext} disabled={!canAdvance}
+              className={!canAdvance ? styles.hidden : ''}>
+              Next {'>'}
             </button>
-        </>}
-        {isResults &&
-            <button onClick={gotoStart}>
-                Go to start
-            </button>
-        }
+          </>
+        )}
       </nav>
-
     </>
   );
-};
-
-export default Page;
+}

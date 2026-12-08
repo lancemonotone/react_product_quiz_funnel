@@ -1,88 +1,33 @@
-import {useContext} from 'react';
+import { useId } from 'react';
 import useQuiz from '../contexts/useQuiz';
-import {ChoiceProps, QuestionProps} from '../types';
 import styles from '../assets/scss/Question.module.scss';
-import {questions} from '../data/questions';
-import {SelectedChoicesContext} from '../contexts/SelectedChoicesContext';
+import { questions } from '../data/questions';
 
+export default function Question({ id }: { id: number }) {
+  const { selectedChoices, selectChoice } = useQuiz();
+  const headingId = useId();
+  const instructionsId = useId();
+  const item = questions.find(question => question.id_page === id);
 
-const Question = ({id}: { id: number }) => {
-  const {updateScores} = useQuiz();
-  const context = useContext(SelectedChoicesContext);
-
-  if (!context) {
-    throw new Error('SelectedChoicesContext is not provided');
-  }
-
-  const {selectedChoices, setSelectedChoices} = context;
-
-  const questionObj: QuestionProps | undefined = questions.find(question => question.id_page === id);
-
-  if (!questionObj) {
-    return <p>Question not found</p>;
-  }
-
-  const {question, choices, multiSelect} = questionObj;
-
-  const numChoices = Array.from(choices).length;
-
-  const deselectAllChoices = (choices: Set<ChoiceProps>, updateScoresFunc: (weights: number[]) => void, currentQuestionId: number) => {
-    choices.forEach((choice: ChoiceProps) => {
-      if (choice.id_page === currentQuestionId) {
-        setSelectedChoices(prev => {
-          const newSet = new Set(prev);
-          newSet.delete(choice);
-          return newSet;
-        });
-        updateScoresFunc(choice.weights.map(weight => weight * -1));
-      }
-    });
-  };
-
-  const handleChoiceSelect = (choice: ChoiceProps) => {
-
-    if (selectedChoices.has(choice)) {
-      setSelectedChoices(prev => {
-        const newSet = new Set(prev);
-        newSet.delete(choice);
-        return newSet;
-      });
-
-      updateScores(choice.weights.map(weight => weight * -1));
-    } else {
-      if (!multiSelect) {
-        deselectAllChoices(selectedChoices, updateScores, id);
-      }
-      setSelectedChoices(prev => {
-        const newSet = new Set(prev);
-        newSet.add(choice);
-        return newSet;
-      });
-      updateScores(choice.weights);
-    }
-  };
+  if (!item) return <p>Question not found</p>;
 
   return (
     <>
-      <h4>{question}</h4>
-      <h6>{multiSelect ? 'Select all that apply' : 'Select the one that most applies'}</h6>
-      <div className={styles.optionsContainer}
-           style={{gridTemplateColumns: `repeat(${numChoices}, 1fr)`}}
-      >
-        {Array.from(choices).map((choice: ChoiceProps) => (
-          <button
-            key={choice.id_choice}
-            className={`${styles.optionButton} ${selectedChoices.has(choice) ? styles.selected : ''}`}
-            onClick={() => handleChoiceSelect(choice)}
-            data-option={JSON.stringify(choice)}
-            data-selected-choices={JSON.stringify(selectedChoices)}
-          >
-            {choice.text}
-          </button>
-        ))}
+      <h4 id={headingId} tabIndex={-1} data-quiz-focus>{item.question}</h4>
+      <h6 id={instructionsId}>{item.multiSelect ? 'Select all that apply' : 'Select the one that most applies'}</h6>
+      <div role="group" aria-labelledby={headingId} aria-describedby={instructionsId}
+        className={styles.optionsContainer} style={{ gridTemplateColumns: 'repeat(' + item.choices.size + ', 1fr)' }}>
+        {[...item.choices].map(choice => {
+          const selected = selectedChoices.has(choice);
+          return (
+            <button type="button" key={choice.id_choice}
+              className={styles.optionButton + (selected ? ' ' + styles.selected : '')}
+              aria-pressed={selected} onClick={() => selectChoice(choice)}>
+              {choice.text}
+            </button>
+          );
+        })}
       </div>
     </>
   );
-};
-
-export default Question;
+}
