@@ -1,33 +1,20 @@
-import React, {useEffect, useState} from 'react';
-import {pages} from '../data/pages';
+import { pages } from '../data/pages';
 import styles from '../assets/scss/Pagination.module.scss';
-import {PaginationProps} from "../types.ts";
+import type { PaginationProps } from '../types';
 
-const Pagination: React.FC<PaginationProps> = ({id_page_current}) => {
-  const [paginationPages, setPaginationPages] = useState<string[]>([]);
+const titles = [...new Set(pages.map(page => page.paginationTitle))];
 
-  useEffect(() => {
-    const paginatedPages = Array.from(new Set(pages
-    .filter(page => page.paginationTitle !== undefined)
-    .map(page => page.paginationTitle)));
-    setPaginationPages(paginatedPages as string[]);
-  }, []);
+export default function Pagination({ id_page_current }: PaginationProps) {
+  const currentTitle = pages.find(page => page.id_page === id_page_current)?.paginationTitle;
 
   return (
     <div className={styles.pagination}>
-      {paginationPages.map((page, index) => {
-        const isActive = pages.some(p => p.paginationTitle === page && p.id_page === id_page_current);
-        return (
-          <div
-            key={index}
-            className={`${styles.pageNumber} ${isActive ? styles.active : ''}`}
-          >
-            {page}
-          </div>
-        );
-      })}
+      {titles.map(title => (
+        <div key={title} aria-current={title === currentTitle ? 'step' : undefined}
+          className={styles.pageNumber + (title === currentTitle ? ' ' + styles.active : '')}>
+          {title}
+        </div>
+      ))}
     </div>
   );
-};
-
-export default Pagination;
+}

@@ -23,7 +23,7 @@ export const pages: PagesProps[] = [
     paginationTitle: "01",
     html1: "Let’s start with what you’re planning to offer",
     component: (id: number) => <Question id={id}/>,
-    html2: "<a href='/consultation'>I’m actually not sure where to start, can I book a free consultation</a>",
+    html2: <a href="/consultation">I’m actually not sure where to start, can I book a free consultation</a>,
   },
   {
     id_page: 4,
@@ -60,5 +60,4 @@ export const pages: PagesProps[] = [
     component: () => <Results/>,
     html2: "",
   },
-// ... rest of the pages
 ];

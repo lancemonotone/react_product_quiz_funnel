@@ -12,6 +12,7 @@ dist
 dist-ssr
 liquid_templates
 *.local
+.cursor/
 
 # Editor directories and files
 .vscode/*

@@ -1,4 +1,4 @@
-import React, {ReactNode} from "react";
+import {ReactNode} from "react";
 
 export interface PaginationProps {
   id_page_current: number;
@@ -9,7 +9,7 @@ export interface PagesProps {
   paginationTitle: string;
   html1?: string;
   component: (id: number) => ReactNode;
-  html2?: string;
+  html2?: ReactNode;
 }
 
 export interface ChoiceProps {
@@ -18,11 +18,6 @@ export interface ChoiceProps {
   text: string;
   weights: number[];
   next_page?: number;
-}
-
-export interface SelectedChoicesContextProps {
-  selectedChoices: Set<ChoiceProps>;
-  setSelectedChoices: React.Dispatch<React.SetStateAction<Set<ChoiceProps>>>;
 }
 
 export interface QuestionProps {
@@ -44,13 +39,4 @@ export interface ScoresProps {
   budget: number;
   highVolume: number;
   specialty: number;
-}
-
-export interface QuizContextProps {
-  scores: ScoresProps;
-  updateScores: (weights: number[]) => void;
-}
-
-export interface QuizProviderProps {
-  children: ReactNode;
 }
